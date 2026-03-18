@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<title>2 Minute Timer</title>
+
+<style>
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        font-family: 'Poppins', Arial, sans-serif;
+    }
+
+    body {
+        background: black;
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        color: white;
+    }
+
+    #timer {
+        /* responsive size: grows with viewport but clamps to a readable range */
+        font-size: clamp(80px, 18vw, 220px);
+        font-weight: 700;
+        letter-spacing: 2px;
+        transition: transform 0.25s ease, color 0.3s ease;
+        text-align: center;
+    }
+
+    .tick {
+        transform: scale(1.08);
+    }
+
+    .danger {
+        color: red;
+        animation: dangerPulse 0.8s infinite;
+    }
+
+    @keyframes dangerPulse {
+        0% { transform: scale(1); }
+        50% { transform: scale(1.15); }
+        100% { transform: scale(1); }
+    }
+
+    .controls {
+        margin-top: clamp(20px, 5vh, 60px);
+        display: flex;
+        gap: clamp(8px, 2vw, 20px);
+        justify-content: center;
+        align-items: center;
+        flex-wrap: wrap;
+    }
+
+    button {
+        background: #111;
+        color: white;
+        border: 2px solid white;
+        padding: clamp(8px, 1.6vw, 12px) clamp(14px, 3vw, 28px);
+        font-size: clamp(14px, 1.8vw, 18px);
+        margin: 0;
+        cursor: pointer;
+        min-width: 90px;
+        border-radius: 4px;
+    }
+
+    button:hover {
+        background: white;
+        color: black;
+    }
+    select#presetSelect {
+        background: #111;
+        color: white;
+        border: 2px solid white;
+        padding: clamp(8px, 1.6vw, 12px) clamp(14px, 3vw, 28px);
+        font-size: clamp(14px, 1.8vw, 18px);
+        min-width: 110px;
+        border-radius: 4px;
+        cursor: pointer;
+    }
+    select#presetSelect:focus { outline: none; box-shadow: 0 0 0 3px rgba(255,255,255,0.08); }
+</style>
+</head>
+
+<body>
+
+<div id="timer">02:00</div>
+
+    <div class="controls">
+        <button id="startBtn">Start</button>
+        <button id="stopBtn">Stop</button>
+        <button id="resetBtn">Restart</button>
+        <select id="presetSelect" aria-label="Preset durations">
+            <option value="">Preset</option>
+            <option value="30">30s</option>
+            <option value="60">60s</option>
+            <option value="150">150s</option>
+            <option value="180">180s</option>
+        </select>
+    </div>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+
+    let totalTime = 120;
+    let timeLeft = totalTime;
+    let interval = null;
+
+    const timerEl = document.getElementById("timer");
+    const startBtn = document.getElementById("startBtn");
+    const stopBtn = document.getElementById("stopBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const presetSelect = document.getElementById("presetSelect");
+    const controlsEl = document.querySelector('.controls');
+
+    function formatTime(sec) {
+        let m = Math.floor(sec / 60);
+        let s = sec % 60;
+        return String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
+    }
+
+    function tickAnimation() {
+        timerEl.classList.remove("tick");
+        void timerEl.offsetWidth;
+        timerEl.classList.add("tick");
+    }
+
+    function updateTimer() {
+        timerEl.textContent = formatTime(timeLeft);
+        tickAnimation();
+
+        if (timeLeft <= 10 && timeLeft > 0) {
+            timerEl.classList.add("danger");
+        } else {
+            timerEl.classList.remove("danger");
+        }
+
+            if (timeLeft <= 0) {
+                clearInterval(interval);
+                interval = null;
+
+                timerEl.textContent = "Time's Up";
+                timerEl.classList.add("danger");
+                controlsEl.style.visibility = 'hidden';
+
+                setTimeout(() => {
+                    controlsEl.style.visibility = 'visible';
+                    // after time's up, reload to the default 2-minute timer and do NOT start
+                    totalTime = 120;
+                    timeLeft = totalTime;
+                    timerEl.classList.remove("danger");
+                    timerEl.textContent = formatTime(timeLeft);
+                    if (typeof presetSelect !== 'undefined' && presetSelect) presetSelect.value = "";
+                }, 2000);
+
+                return;
+            }
+
+        timeLeft--;
+    }
+
+    startBtn.addEventListener("click", () => {
+        if (interval !== null) return;
+        // run one tick immediately so countdown begins without delay
+        updateTimer();
+        if (interval === null) {
+            interval = setInterval(updateTimer, 1000);
+        }
+    });
+
+    stopBtn.addEventListener("click", () => {
+        clearInterval(interval);
+        interval = null;
+    });
+
+    presetSelect.addEventListener("change", () => {
+        // choose a preset duration (no auto-start)
+        const val = parseInt(presetSelect.value, 10);
+        if (!isNaN(val) && val > 0) {
+            clearInterval(interval);
+            interval = null;
+            totalTime = val;
+            timeLeft = totalTime;
+            timerEl.classList.remove("danger");
+            timerEl.textContent = formatTime(timeLeft);
+        }
+    });
+    resetBtn.addEventListener("click", () => {
+        // Always reset to 2 minutes and do not start automatically
+        clearInterval(interval);
+        interval = null;
+        totalTime = 120;
+        timeLeft = totalTime;
+        timerEl.classList.remove("danger");
+        timerEl.textContent = formatTime(timeLeft);
+        if (typeof presetSelect !== 'undefined' && presetSelect) presetSelect.value = "";
+    });
+
+});
+</script>
+
+</body>
+</html>
